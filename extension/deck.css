@@ -34,6 +34,12 @@
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     gap: 0.7em;
+    /* viele Dienste: scrollen; Innenabstand, damit die vergrößerte Fokus-Kachel nicht abgeschnitten wird */
+    max-height: 62vh;
+    overflow-y: auto;
+    padding: 0.5em;
+    margin: -0.5em;
+    scrollbar-width: none;
 }
 
 #jellyfin-deck-switcher .jds-tile {
@@ -47,6 +53,7 @@
     border: 4px solid transparent;
     border-radius: 12px;
     text-align: center;
+    overflow-wrap: anywhere;
     font-weight: 700;
     text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
     cursor: pointer;

@@ -1,16 +1,22 @@
-// Dienste-Menü (Taste X): Kacheln für Jellyfin und die Streaming-Seiten.
-// gamepad.js leitet Eingaben hierher um, solange das Menü offen ist.
+// Dienste-Menü (Taste X): Kacheln für die Jellyfin-Server, eigene Webseiten, die Streaming-Seiten
+// und die Einstellungen. gamepad.js leitet Eingaben hierher um, solange das Menü offen ist.
 // Auf der Startseite (start.html) ist das Menü immer offen und lässt sich nicht schließen.
 (() => {
     'use strict';
 
     const COLUMNS = 4;
-    const services = self.JellyfinDeckServices.list;
-    const currentService = self.JellyfinDeckServices.forUrl(location.href);
+    const Services = self.JellyfinDeckServices;
+    const services = Services.list;
     const startPage = !!window.JD_START_PAGE;
 
     let root = null;
     let index = 0;
+    let message = '';
+    const notes = {};
+
+    function currentService() {
+        return Services.forUrl(location.href);
+    }
 
     function build() {
         root = document.createElement('div');
@@ -27,7 +33,9 @@
                         : '<span><b>B</b> / <b>X</b> Schließen</span>'}
                 </div>
             </div>`;
+        root.querySelector('.jds-message').textContent = message;
         const grid = root.querySelector('.jds-grid');
+        const current = currentService();
         services.forEach((s, i) => {
             const tile = document.createElement('div');
             tile.className = 'jds-tile';
@@ -35,7 +43,8 @@
             tile.dataset.service = s.id;
             tile.innerHTML = '<span class="jds-name"></span><span class="jds-current">Aktuell</span><span class="jds-note"></span>';
             tile.querySelector('.jds-name').textContent = s.name;
-            if (currentService && currentService.id === s.id) tile.classList.add('jds-is-current');
+            tile.querySelector('.jds-note').textContent = notes[s.id] || '';
+            if (current && current.id === s.id) tile.classList.add('jds-is-current');
             tile.addEventListener('click', () => {
                 index = i;
                 select();
@@ -50,14 +59,17 @@
     }
 
     function render() {
-        root.querySelectorAll('.jds-tile').forEach((t, i) => t.classList.toggle('jds-focus', i === index));
+        root.querySelectorAll('.jds-tile').forEach((t, i) => {
+            t.classList.toggle('jds-focus', i === index);
+            if (i === index) t.scrollIntoView({ block: 'nearest' });
+        });
     }
 
     function open() {
         if (!root) build();
         if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-        const cur = currentService ? services.indexOf(currentService) : 0;
-        index = Math.max(0, cur);
+        const cur = currentService();
+        index = Math.max(0, cur ? services.findIndex((s) => s.id === cur.id) : 0);
         root.classList.add('jds-open');
         render();
     }
@@ -75,7 +87,8 @@
         const service = services[index];
         if (!service) return;
         close();
-        if (currentService && currentService.id === service.id) return;
+        const current = currentService();
+        if (current && current.id === service.id) return;
         // Von der Startseite aus wird ihr Tab zum Tab des Dienstes
         chrome.runtime.sendMessage({ type: 'switch', service: service.id, replace: startPage });
     }
@@ -98,16 +111,37 @@
 
     // Kurzer Hinweis auf einer Kachel, z. B. „nicht erreichbar“ (leer: ausblenden)
     function setNote(serviceId, text) {
+        notes[serviceId] = text || '';
         if (!root) build();
-        const tile = root.querySelector(`.jds-tile[data-service="${serviceId}"]`);
+        const tile = root.querySelector(`.jds-tile[data-service="${CSS.escape(serviceId)}"]`);
         if (tile) tile.querySelector('.jds-note').textContent = text || '';
     }
 
     // Meldung über den Kacheln, z. B. warum ein Dienst nicht geladen werden konnte
     function setMessage(text) {
+        message = text || '';
         if (!root) build();
-        root.querySelector('.jds-message').textContent = text || '';
+        root.querySelector('.jds-message').textContent = message;
     }
+
+    // Dienste geändert (Einstellungen): Kacheln neu aufbauen, offenes Menü bleibt offen
+    function refresh() {
+        if (!root) return;
+        const wasOpen = isOpen();
+        const focused = root.querySelector('.jds-tile.jds-focus');
+        const focusedId = focused && focused.dataset.service;
+        root.remove();
+        root = null;
+        if (!wasOpen) return;
+        build();
+        root.classList.add('jds-open');
+        const i = services.findIndex((s) => s.id === focusedId);
+        index = Math.min(services.length - 1, Math.max(0, i));
+        render();
+    }
+
+    Services.onChange(refresh);
+    Services.ready.then(refresh);
 
     window.JellyfinDeckSwitcher = { open, close, isOpen, handle, setNote, setMessage };
 })();

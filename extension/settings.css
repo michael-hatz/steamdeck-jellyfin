@@ -1,0 +1,144 @@
+html, body {
+    margin: 0;
+    min-height: 100%;
+    background: #000;
+    color: #fff;
+    font: 500 24px/1.25 "Noto Sans", system-ui, sans-serif;
+}
+
+#jdset {
+    width: min(1100px, 92vw);
+    margin: 0 auto;
+    padding: 1.2em 0 3em;
+    box-sizing: border-box;
+}
+
+.jdset-title {
+    margin: 0 0 0.8em;
+    font-size: 1.3em;
+    font-weight: 700;
+}
+
+.jdset-message {
+    margin-bottom: 1em;
+    padding: 0.6em 0.8em;
+    border-radius: 8px;
+    background: rgba(0, 164, 220, 0.25);
+    font-size: 0.75em;
+}
+
+.jdset-message.jdset-error {
+    background: rgba(228, 0, 43, 0.3);
+}
+
+.jdset-message:empty {
+    display: none;
+}
+
+.jdset-section {
+    margin: 1.2em 0 0.4em;
+    font-size: 0.75em;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    opacity: 0.6;
+}
+
+.jdset-row {
+    display: flex;
+    align-items: center;
+    gap: 0.8em;
+    margin-bottom: 0.4em;
+    padding: 0.55em 0.8em;
+    background: rgba(255, 255, 255, 0.06);
+    border: 3px solid transparent;
+    border-radius: 10px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.jdset-row.jdset-focus {
+    border-color: #fff;
+    background: rgba(255, 255, 255, 0.14);
+}
+
+.jdset-swatch {
+    flex: none;
+    width: 0.9em;
+    height: 0.9em;
+    border-radius: 4px;
+}
+
+.jdset-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.jdset-label {
+    font-weight: 700;
+}
+
+.jdset-sub {
+    font-size: 0.65em;
+    opacity: 0.7;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.jdset-sub:empty {
+    display: none;
+}
+
+.jdset-value {
+    flex: none;
+    font-size: 0.75em;
+    opacity: 0.85;
+}
+
+.jdset-ok {
+    color: #7bd88f;
+}
+
+.jdset-bad {
+    color: #ff8a80;
+}
+
+.jdset-add .jdset-label,
+.jdset-button .jdset-label {
+    font-weight: 500;
+}
+
+.jdset-danger .jdset-label {
+    color: #ff8a80;
+}
+
+.jdset-row input {
+    width: 100%;
+    margin-top: 0.2em;
+    padding: 0.3em 0.4em;
+    background: rgba(0, 0, 0, 0.5);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 6px;
+    color: inherit;
+    font: inherit;
+    font-size: 0.85em;
+    box-sizing: border-box;
+}
+
+.jdset-hints {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.4em;
+    margin-top: 1.2em;
+    font-size: 0.7em;
+    opacity: 0.7;
+}
+
+.jdset-hints b {
+    display: inline-block;
+    min-width: 1.4em;
+    padding: 0 0.3em;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.2);
+    text-align: center;
+}

@@ -12,6 +12,13 @@ importScripts('config.js', 'services.js');
 const Services = self.JellyfinDeckServices;
 const attached = new Set();
 
+// Geänderte Adresse aus der Konfigurationsdatei übernehmen und speichern (siehe services.js)
+async function persistSeed() {
+    const result = await Services.load();
+    if (result.changed) await Services.save(result.config);
+}
+const configReady = persistSeed().catch((e) => console.warn('[jellyfin-deck] Einstellungen', e));
+
 // Dienst → Tab-ID. In storage.session, weil der Service-Worker jederzeit neu starten kann.
 async function serviceTabs() {
     const { serviceTabs } = await chrome.storage.session.get('serviceTabs');
@@ -47,6 +54,7 @@ async function findServiceTab(serviceId, exceptTabId) {
 // replaceTabId: Wechsel von der Startseite – deren Tab wird zum Dienst bzw. geschlossen,
 // wenn der Dienst schon einen Tab hat
 async function switchTo(serviceId, replaceTabId) {
+    await configReady;
     const service = Services.byId(serviceId);
     if (!service) return;
     const tab = await findServiceTab(serviceId, replaceTabId);
@@ -179,6 +187,7 @@ const IGNORED_ERRORS = ['net::ERR_ABORTED', 'net::ERR_BLOCKED_BY_CLIENT'];
 chrome.webNavigation.onErrorOccurred.addListener(async (details) => {
     if (details.frameId !== 0 || IGNORED_ERRORS.includes(details.error)) return;
     if (!/^https?:/.test(details.url)) return;
+    await configReady;
     const params = new URLSearchParams({ error: details.error });
     const service = Services.forUrl(details.url);
     if (service) params.set('service', service.id);

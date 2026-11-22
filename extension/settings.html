@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Jellyfin Deck – Einstellungen</title>
+<link rel="stylesheet" href="osk.css">
+<link rel="stylesheet" href="deck.css">
+<link rel="stylesheet" href="settings.css">
+</head>
+<body>
+<!-- Einstellungen: Jellyfin-Server, eigene Webseiten, eingebaute Dienste ein-/ausblenden.
+     Wird wie ein Dienst im Dienste-Menü (X) geöffnet. settings.js muss vor gamepad.js laufen. -->
+<main id="jdset">
+    <h1 class="jdset-title"></h1>
+    <div class="jdset-message"></div>
+    <div class="jdset-rows"></div>
+    <div class="jdset-hints"></div>
+</main>
+<script src="config.js"></script>
+<script src="services.js"></script>
+<script src="osk.js"></script>
+<script src="switcher.js"></script>
+<script src="spatnav.js"></script>
+<script src="settings.js"></script>
+<script src="gamepad.js"></script>
+</body>
+</html>

@@ -142,5 +142,6 @@ cat <<EOF
 Fertig! Wechsle in den Gaming-Modus und starte "Jellyfin" aus der Bibliothek
 (Bereich "Nicht-Steam").
 
-Einstellungen: $CONFIG_DIR/config
+Weitere Jellyfin-Server und Webseiten: im Programm unter X → Einstellungen.
+Einstellungsdatei: $CONFIG_DIR/config
 EOF

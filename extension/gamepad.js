@@ -1,7 +1,7 @@
 // Übersetzt Controller-Eingaben (Gamepad-API, Standard-Mapping wie Xbox).
 //
 // Überall:
-//   X                     Dienste-Menü (Jellyfin, Mediatheken, YouTube, Netflix …)
+//   X                     Dienste-Menü (Jellyfin, Mediatheken, YouTube, Netflix, eigene Seiten, Einstellungen)
 //   Start (≡)             Wiedergabe: Play/Pause
 //   LB / RB               Wiedergabe: 10 s zurück / 30 s vor
 //   View + Start halten   Beenden
@@ -52,8 +52,9 @@
     const osk = window.JellyfinDeckOSK;
     const switcher = window.JellyfinDeckSwitcher;
     const nav = window.JellyfinDeckNav;
-    const service = self.JellyfinDeckServices.forUrl(location.href);
-    const isJellyfin = !!service && service.id === 'jellyfin';
+    // Werden gesetzt, sobald die Dienste-Liste geladen ist (siehe Ende der Datei)
+    let service = null;
+    let isJellyfin = false;
     const prev = {};
     const repeat = { dir: null, next: 0 };
     const quit = { since: 0, sent: false, combo: false, overlay: null };
@@ -357,7 +358,8 @@
         }
     };
 
-    const mode = isJellyfin ? jellyfin : generic;
+    // Eigene Seiten (settings.html) bringen ihre Steuerung als window.JellyfinDeckPage mit
+    let mode = generic;
 
     // ---------- Gemeinsam ----------
 
@@ -536,7 +538,12 @@
 
     // Der Browser meldet den Controller erst beim ersten Tastendruck – dann sofort auswerten,
     // damit auch ein sehr kurzer Druck nicht zwischen zwei Abfragen verloren geht.
-    window.addEventListener('gamepadconnected', poll);
-    setInterval(poll, 16);
-    if (isJellyfin) setInterval(autoFocus, AUTOFOCUS_INTERVAL);
+    self.JellyfinDeckServices.ready.then(() => {
+        service = self.JellyfinDeckServices.forUrl(location.href);
+        isJellyfin = !!service && service.type === 'jellyfin';
+        mode = window.JellyfinDeckPage || (isJellyfin ? jellyfin : generic);
+        window.addEventListener('gamepadconnected', poll);
+        setInterval(poll, 16);
+        if (isJellyfin) setInterval(autoFocus, AUTOFOCUS_INTERVAL);
+    });
 })();

@@ -19,7 +19,8 @@ SCALE="1"
 # Bilder für den Steam-Eintrag nachtragen, falls er bei der Installation noch fehlte
 [ -f "$ARTWORK_DIR/set-artwork.py" ] && python3 -I "$ARTWORK_DIR/set-artwork.py" "$ARTWORK_DIR" >/dev/null 2>&1 &
 
-# Adresse für das Dienste-Menü an die Erweiterung weitergeben (leer: Jellyfin fehlt im Menü)
+# Eigene Server-Adresse an die Erweiterung weitergeben. Sie wird als Server „Jellyfin“ übernommen,
+# sobald sie sich ändert; weitere Server und Webseiten stehen in den Einstellungen (X → ⚙)
 printf "self.JD_JELLYFIN_URL = '%s';\n" "${JELLYFIN_URL//\'/}" > "$DATA_DIR/extension/config.js"
 
 # Eigene Erweiterung plus Werbeblocker (uBlock Origin Lite), SponsorBlock und

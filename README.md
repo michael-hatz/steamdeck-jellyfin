@@ -10,7 +10,8 @@ Bildschirmtastatur mit.
 
 Nach dem Start erscheint zuerst das **Dienste-Menü**; über die Taste **X** kommst du jederzeit
 dorthin zurück. Damit wechselst du zu ARD Mediathek, ZDF Mediathek,
-YouTube, ARTE, RTL+, Netflix, Joyn und Plex. Jeder Dienst läuft in einem eigenen Tab; beim Zurückwechseln
+YouTube, ARTE, RTL+, Netflix, Joyn und Plex – und zu allem, was du unter **⚙ Einstellungen**
+selbst einträgst (weitere Jellyfin-Server, beliebige Webseiten). Jeder Dienst läuft in einem eigenen Tab; beim Zurückwechseln
 bist du wieder an derselben Stelle (die Wiedergabe wird beim Wechseln pausiert). Für YouTube werden
 **uBlock Origin Lite** (Werbeblocker), **SponsorBlock** (überspringt Sponsoren-Abschnitte) und
 **enhanced-h264ify** (lässt YouTube H.264 statt VP9/AV1 liefern, siehe *Probleme*) mitinstalliert.
@@ -27,7 +28,8 @@ bist du wieder an derselben Stelle (die Wiedergabe wird beim Wechseln pausiert).
    ```
 
    Ohne eigenen Jellyfin-Server: `./install.sh none` – dann fehlt Jellyfin im Menü, die
-   Streaming-Dienste funktionieren wie gewohnt.
+   Streaming-Dienste funktionieren wie gewohnt. Server (auch mehrere) und weitere Webseiten
+   lassen sich später jederzeit im Programm unter **X → ⚙ Einstellungen** eintragen.
 
 3. Wenn Steam läuft, wird „Jellyfin“ automatisch als Nicht-Steam-Spiel eingetragen. Sonst:
    Steam → *Spiele* → *Ein Nicht-Steam-Spiel zu meiner Bibliothek hinzufügen* → „Jellyfin“.
@@ -71,7 +73,7 @@ Steam-Eintrag bleibt, wie er ist (samt Controller-Einstellung).
 
 | Taste                 | Funktion                                       |
 |-----------------------|------------------------------------------------|
-| X                     | Dienste-Menü (Jellyfin, ARD, ZDF, YouTube, ARTE, RTL+, Netflix, Joyn, Plex) |
+| X                     | Dienste-Menü (Jellyfin, ARD, ZDF, YouTube, ARTE, RTL+, Netflix, Joyn, Plex, eigene Seiten, ⚙ Einstellungen) |
 | Start (≡)             | Wiedergabe: Play/Pause                         |
 | LB / RB               | Wiedergabe: 10 s zurück / 30 s vor             |
 | View + Start halten   | Beenden (1,5 s gedrückt halten)                |
@@ -117,10 +119,29 @@ Alternativ funktioniert auch die Steam-Tastatur (Xbox-Taste + X).
 
 ## Einstellungen
 
+### Im Programm (X → ⚙ Einstellungen)
+
+- **Jellyfin-Server:** beliebig viele – den eigenen und z. B. die von Freunden oder Familie.
+  Jeder Server bekommt eine eigene Kachel im Dienste-Menü. Beim Speichern wird die Verbindung
+  geprüft; bleibt der Name leer, wird der Name des Servers übernommen.
+- **Weitere Webseiten:** beliebige Seiten (weitere Streaming-Dienste, Mediatheken …) mit Name,
+  Adresse und Kachelfarbe. Sie werden wie die eingebauten Dienste behandelt: eigener Tab,
+  Controller-Navigation, Bildschirmtastatur.
+- **Eingebaute Dienste:** einzeln aus dem Menü ausblenden (und wieder einblenden).
+
+Einträge lassen sich bearbeiten, im Menü nach vorne/hinten schieben und löschen. Texte gibst du
+mit der Bildschirmtastatur ein (A im Feld, *Start* = Fertig und weiter zum nächsten Feld).
+
+Die Einstellungen liegen im Chromium-Profil der App. Die Adresse aus `./install.sh <Adresse>`
+wird als Server „Jellyfin“ übernommen – und erneut, sobald du dort eine andere Adresse angibst
+(`./install.sh none` entfernt ihn). Sonst gilt, was im Programm eingestellt ist.
+
+### Datei
+
 `~/.config/jellyfin-deck/config`:
 
 ```bash
-JELLYFIN_URL="http://192.168.178.20:8096"   # leer: ohne Jellyfin
+JELLYFIN_URL="http://192.168.178.20:8096"   # eigener Server; leer: ohne Jellyfin
 SCALE="1"      # z. B. 1.25 oder 1.5, wenn die Oberfläche am TV zu klein ist
 ```
 
@@ -145,8 +166,8 @@ SCALE="1"      # z. B. 1.25 oder 1.5, wenn die Oberfläche am TV zu klein ist
   Hardware-Dekodierung von VP9/AV1, nicht im Video. enhanced-h264ify verhindert ihn, indem YouTube
   H.264 liefert (höchstens 1080p – für den Deck-Bildschirm reicht das). Fehlt die Erweiterung, wie
   oben beschrieben das Update anstoßen.
-- **Neue Server-Adresse:** `./install.sh <neue-adresse>` erneut ausführen (oder `JELLYFIN_URL` in
-  der Einstellungsdatei ändern). Ist Jellyfin nicht erreichbar, steht im Dienste-Menü
+- **Neue Server-Adresse:** Im Programm unter *X → ⚙ Einstellungen* den Server auswählen und die
+  Adresse ändern (oder `./install.sh <neue-adresse>` erneut ausführen). Ist Jellyfin nicht erreichbar, steht im Dienste-Menü
   „nicht erreichbar“ auf der Kachel; die anderen Dienste lassen sich trotzdem nutzen.
 - **Ein Dienst lädt nicht:** Statt der Fehlerseite des Browsers erscheint wieder das
   Dienste-Menü mit dem Grund (z. B. kein WLAN nach dem Standby) – einfach erneut auswählen.

@@ -1,5 +1,5 @@
 // Startseite: zeigt das Dienste-Menü und, falls ein Dienst nicht geladen werden konnte
-// (background.js leitet dann hierher um), den Grund. Prüft, ob Jellyfin erreichbar ist.
+// (background.js leitet dann hierher um), den Grund. Prüft, ob die Jellyfin-Server erreichbar sind.
 (() => {
     'use strict';
 
@@ -8,39 +8,44 @@
 
     const Services = self.JellyfinDeckServices;
     const switcher = window.JellyfinDeckSwitcher;
-    const jellyfinUrl = (self.JD_JELLYFIN_URL || '').replace(/\/+$/, '');
 
     function errorMessage(params) {
         const error = params.get('error');
         if (!error) return '';
         const service = Services.byId(params.get('service'));
-        if (service && service.id === 'jellyfin') {
-            return `Jellyfin unter ${jellyfinUrl} ist nicht erreichbar (${error}). ` +
-                'Hat sich die Adresse geändert? Dann im Desktop-Modus ./install.sh <neue Adresse> ausführen.';
+        if (service && service.type === 'jellyfin') {
+            return `${service.name} unter ${service.base} ist nicht erreichbar (${error}). ` +
+                'Hat sich die Adresse geändert? Dann unter ⚙ Einstellungen anpassen.';
         }
         const name = service ? service.name : 'Die Seite';
         return `${name} konnte nicht geladen werden (${error}). Bitte die Internetverbindung prüfen.`;
     }
 
-    async function checkJellyfin() {
-        if (!jellyfinUrl || document.hidden) return;
+    async function reachable(base) {
         const abort = new AbortController();
         const timer = setTimeout(() => abort.abort(), CHECK_TIMEOUT);
-        let ok = false;
         try {
-            const res = await fetch(`${jellyfinUrl}/System/Info/Public`, { signal: abort.signal, cache: 'no-store' });
-            ok = res.ok;
+            const res = await fetch(`${base}/System/Info/Public`, { signal: abort.signal, cache: 'no-store' });
+            return res.ok;
         } catch (e) {
-            ok = false;
+            return false;
         } finally {
             clearTimeout(timer);
         }
-        switcher.setNote('jellyfin', ok ? '' : 'nicht erreichbar');
     }
 
-    const params = new URLSearchParams(location.search);
-    switcher.setMessage(errorMessage(params));
-    switcher.open();
-    checkJellyfin();
-    setInterval(checkJellyfin, CHECK_INTERVAL);
+    function checkJellyfin() {
+        if (document.hidden) return;
+        for (const s of Services.list.filter((x) => x.type === 'jellyfin')) {
+            reachable(s.base).then((ok) => switcher.setNote(s.id, ok ? '' : 'nicht erreichbar'));
+        }
+    }
+
+    Services.ready.then(() => {
+        const params = new URLSearchParams(location.search);
+        switcher.setMessage(errorMessage(params));
+        switcher.open();
+        checkJellyfin();
+        setInterval(checkJellyfin, CHECK_INTERVAL);
+    });
 })();

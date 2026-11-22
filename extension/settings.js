@@ -156,7 +156,7 @@
             name: entry ? entry.name || '' : '',
             url: entry ? entry.url : '',
             color: kind === 'site'
-                ? (entry ? siteColor(entry, c.sites.indexOf(entry)) : Services.colors[c.sites.length % Services.colors.length])
+                ? (entry ? siteColor(entry, c.sites.findIndex((s) => s.id === entry.id)) : Services.colors[c.sites.length % Services.colors.length])
                 : null,
             confirmDelete: false
         };
@@ -189,8 +189,8 @@
     }
 
     async function saveEdit() {
-        const c = Services.config();
-        const items = listOf(c, edit.kind);
+        let c = Services.config();
+        let items = listOf(c, edit.kind);
         const name = edit.name.trim();
         let entry;
         if (edit.kind === 'jellyfin') {
@@ -203,11 +203,12 @@
                 setMessage('Dieser Server ist schon eingetragen.', true);
                 return;
             }
-            busy = true;
             setMessage(`Prüfe Verbindung zu ${url} …`);
             const info = await serverInfo(url);
-            busy = false;
             if (!edit) return;
+            // Während der Prüfung kann sich die Konfiguration geändert haben (anderer Tab)
+            c = Services.config();
+            items = listOf(c, edit.kind);
             entry = { id: edit.id || Services.newId('jellyfin'), name: name || (info && info.ServerName) || 'Jellyfin', url };
             status[entry.id] = { ok: !!info, url };
         } else {
@@ -403,7 +404,14 @@
             });
             return;
         }
-        if (r.action) r.action();
+        if (!r.action) return;
+        // Speichernde Aktionen nacheinander ausführen, sonst arbeitet ein schneller zweiter
+        // Tastendruck noch auf dem alten Stand
+        const result = r.action();
+        if (result && typeof result.then === 'function') {
+            busy = true;
+            result.catch((e) => setMessage(`Fehler: ${e.message || e}`, true)).finally(() => { busy = false; });
+        }
     }
 
     function back() {

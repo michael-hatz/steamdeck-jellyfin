@@ -37,8 +37,15 @@
         let url = String(input || '').trim();
         if (!url) return '';
         if (!/^https?:\/\//i.test(url)) url = `http://${url}`;
-        url = url.replace(/\/web(\/.*)?$/, '').replace(/[?#].*$/, '').replace(/\/+$/, '');
-        return url;
+        let parsed;
+        try {
+            // wie location.href: Schema und Host klein, Standard-Port entfernt
+            parsed = new URL(url);
+        } catch (e) {
+            return '';
+        }
+        const path = parsed.pathname.replace(/\/web(\/.*)?$/, '').replace(/\/+$/, '');
+        return `${parsed.origin}${path}`;
     }
 
     function normalizeSiteUrl(input) {
@@ -81,8 +88,9 @@
         if (!fresh && seedUrl === c.seededUrl) return { config: c, changed: false };
         const own = c.jellyfin.find((s) => s.id === 'jellyfin');
         if (seedUrl) {
+            const same = c.jellyfin.find((s) => s.url === seedUrl);
             if (own) own.url = seedUrl;
-            else c.jellyfin.unshift({ id: 'jellyfin', name: 'Jellyfin', url: seedUrl });
+            else if (!same) c.jellyfin.unshift({ id: 'jellyfin', name: 'Jellyfin', url: seedUrl });
         } else if (own && !fresh) {
             // ./install.sh none: eigener Server entfällt
             c.jellyfin = c.jellyfin.filter((s) => s !== own);
@@ -102,13 +110,13 @@
     function rebuild() {
         const next = [
             ...config.jellyfin.map((s) => ({
-                id: s.id, type: 'jellyfin', name: s.name || 'Jellyfin', base: s.url,
-                url: `${s.url}/web/index.html`, color: JELLYFIN_COLOR
+                id: s.id, type: 'jellyfin', name: s.name || 'Jellyfin', base: normalizeJellyfinUrl(s.url) || s.url,
+                url: `${normalizeJellyfinUrl(s.url) || s.url}/web/index.html`, color: JELLYFIN_COLOR
             })),
             ...config.sites.map((s, i) => ({
                 id: s.id, type: 'site', name: s.name || hostOf(s.url), url: s.url,
                 hosts: [hostOf(s.url)].filter(Boolean), color: s.color || COLORS[i % COLORS.length]
-            })),
+            })).filter((s) => s.hosts.length),
             ...BUILTIN.filter((s) => !config.hidden.includes(s.id)).map((s) => ({ ...s, type: 'builtin' })),
             { id: SETTINGS_ID, type: 'settings', name: '⚙ Einstellungen', url: settingsUrl(), color: '#3a3f4b' }
         ];
@@ -125,13 +133,32 @@
         if (jellyfin) return jellyfin;
         const settings = list.find((s) => s.id === SETTINGS_ID);
         if (settings && settings.url && url.startsWith(settings.url)) return settings;
-        let host;
+        let target;
         try {
-            host = new URL(url).hostname;
+            target = new URL(url);
         } catch (e) {
             return null;
         }
-        return list.find((s) => s.hosts && s.hosts.some((d) => hostMatches(host, d))) || null;
+        // Passender Host (eigene Seiten: auch gleicher Port); bei mehreren gewinnt der Eintrag,
+        // dessen Adresse den längsten passenden Pfad hat, sonst der erste in der Liste
+        let best = null;
+        let bestScore = -Infinity;
+        for (const s of list) {
+            if (!s.hosts || !s.hosts.some((d) => hostMatches(target.hostname, d))) continue;
+            let score = 0;
+            if (s.type === 'site') {
+                const own = new URL(s.url);
+                if (own.port !== target.port) continue;
+                const prefix = own.pathname.replace(/\/+$/, '');
+                // Pfad passt nicht: nur nehmen, wenn kein anderer Dienst zu dem Host passt
+                if (prefix) score = target.pathname === prefix || target.pathname.startsWith(`${prefix}/`) ? prefix.length : -1;
+            }
+            if (score > bestScore) {
+                best = s;
+                bestScore = score;
+            }
+        }
+        return best;
     }
 
     async function load() {
@@ -139,7 +166,10 @@
         try {
             stored = (await chrome.storage.local.get(STORAGE_KEY))[STORAGE_KEY];
         } catch (e) {
+            // Nicht als Neuinstallation werten – sonst würden die Einstellungen überschrieben
             console.warn('[jellyfin-deck] Einstellungen nicht lesbar', e);
+            rebuild();
+            return { config: clean(config), changed: false };
         }
         const result = applySeed(stored);
         config = result.config;
@@ -147,8 +177,13 @@
         return result;
     }
 
+    // Übernimmt die Änderung sofort (nicht erst über storage.onChanged), damit direkt folgende
+    // Aktionen auf dem neuen Stand arbeiten
     async function save(next) {
-        await chrome.storage.local.set({ [STORAGE_KEY]: { ...clean(next), seededUrl: config.seededUrl } });
+        const value = { ...clean(next), seededUrl: config.seededUrl };
+        await chrome.storage.local.set({ [STORAGE_KEY]: value });
+        config = clean(value);
+        rebuild();
     }
 
     rebuild();

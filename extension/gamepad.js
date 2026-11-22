@@ -538,12 +538,24 @@
 
     // Der Browser meldet den Controller erst beim ersten Tastendruck – dann sofort auswerten,
     // damit auch ein sehr kurzer Druck nicht zwischen zwei Abfragen verloren geht.
-    self.JellyfinDeckServices.ready.then(() => {
+    let autoFocusTimer = null;
+
+    // Auch nach Änderungen in den Einstellungen (z. B. Server für einen offenen Tab eingetragen)
+    function detectService() {
         service = self.JellyfinDeckServices.forUrl(location.href);
         isJellyfin = !!service && service.type === 'jellyfin';
         mode = window.JellyfinDeckPage || (isJellyfin ? jellyfin : generic);
+        if (isJellyfin && !autoFocusTimer) autoFocusTimer = setInterval(autoFocus, AUTOFOCUS_INTERVAL);
+        if (!isJellyfin && autoFocusTimer) {
+            clearInterval(autoFocusTimer);
+            autoFocusTimer = null;
+        }
+    }
+
+    self.JellyfinDeckServices.ready.then(() => {
+        detectService();
+        self.JellyfinDeckServices.onChange(detectService);
         window.addEventListener('gamepadconnected', poll);
         setInterval(poll, 16);
-        if (isJellyfin) setInterval(autoFocus, AUTOFOCUS_INTERVAL);
     });
 })();
